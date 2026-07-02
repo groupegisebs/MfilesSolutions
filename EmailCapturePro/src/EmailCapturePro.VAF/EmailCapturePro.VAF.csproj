@@ -22,8 +22,8 @@
 
   <ItemGroup>
     <PackageReference Include="MailKit" Version="4.11.0" />
-    <PackageReference Include="MFiles.VAF" Version="24.11.108.1" />
-    <PackageReference Include="MFiles.VAF.Extensions" Version="24.11.108.1" />
+    <PackageReference Include="MFiles.VAF" Version="25.3.727.1" />
+    <PackageReference Include="MFiles.VAF.Extensions" Version="24.12.75" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 

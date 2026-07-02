@@ -1,10 +1,7 @@
 using System;
-using System.IO;
-using System.Security.Cryptography;
-using System.Text;
 using EmailCapturePro.VAF.Models;
 using MFilesAPI;
-using Newtonsoft.Json;
+using MFiles.VAF.Extensions;
 
 namespace EmailCapturePro.VAF.Services
 {
@@ -24,22 +21,33 @@ namespace EmailCapturePro.VAF.Services
 		{
 			try
 			{
-				var json = _vault.NamedValueStorageOperations.GetNamedValueJSON(NamespaceName, StoreKey);
-				if (string.IsNullOrWhiteSpace(json))
-					return CreateDefaultStore();
+				var namedValues = _vault.NamedValueStorageOperations.GetNamedValues(NamespaceName);
+				foreach (NamedValue namedValue in namedValues)
+				{
+					if (!string.Equals(namedValue.Name, StoreKey, StringComparison.OrdinalIgnoreCase))
+						continue;
 
-				return JsonConvert.DeserializeObject<VaultDataStore>(json) ?? CreateDefaultStore();
+					var json = namedValue.Value.DisplayValue;
+					if (string.IsNullOrWhiteSpace(json))
+						return CreateDefaultStore();
+
+					return JsonConvert.Deserialize<VaultDataStore>(json) ?? CreateDefaultStore();
+				}
 			}
 			catch
 			{
-				return CreateDefaultStore();
+				// Ignore and return default store.
 			}
+
+			return CreateDefaultStore();
 		}
 
 		public void Save(VaultDataStore store)
 		{
-			var json = JsonConvert.SerializeObject(store);
-			_vault.NamedValueStorageOperations.SetNamedValueJSON(NamespaceName, StoreKey, json);
+			var json = JsonConvert.Serialize(store);
+			var namedValue = new NamedValue { Name = StoreKey };
+			namedValue.Value.SetValue(MFDataType.MFDatatypeMultiLineText, json);
+			_vault.NamedValueStorageOperations.SetNamedValue(NamespaceName, namedValue);
 		}
 
 		private static VaultDataStore CreateDefaultStore()
@@ -73,18 +81,19 @@ namespace EmailCapturePro.VAF.Services
 
 		public SecretEncryption(string keyMaterial)
 		{
-			_key = SHA256.Create().ComputeHash(Encoding.UTF8.GetBytes(keyMaterial ?? string.Empty));
+			_key = System.Security.Cryptography.SHA256.Create()
+				.ComputeHash(System.Text.Encoding.UTF8.GetBytes(keyMaterial ?? string.Empty));
 		}
 
 		public string Encrypt(string plainText)
 		{
-			using (var aes = Aes.Create())
+			using (var aes = System.Security.Cryptography.Aes.Create())
 			{
 				aes.Key = _key;
 				aes.GenerateIV();
 				using (var encryptor = aes.CreateEncryptor())
 				{
-					var plainBytes = Encoding.UTF8.GetBytes(plainText);
+					var plainBytes = System.Text.Encoding.UTF8.GetBytes(plainText);
 					var cipherBytes = encryptor.TransformFinalBlock(plainBytes, 0, plainBytes.Length);
 					var result = new byte[aes.IV.Length + cipherBytes.Length];
 					Buffer.BlockCopy(aes.IV, 0, result, 0, aes.IV.Length);
@@ -97,7 +106,7 @@ namespace EmailCapturePro.VAF.Services
 		public string Decrypt(string cipherText)
 		{
 			var fullCipher = Convert.FromBase64String(cipherText);
-			using (var aes = Aes.Create())
+			using (var aes = System.Security.Cryptography.Aes.Create())
 			{
 				aes.Key = _key;
 				var iv = new byte[aes.BlockSize / 8];
@@ -108,7 +117,7 @@ namespace EmailCapturePro.VAF.Services
 				using (var decryptor = aes.CreateDecryptor())
 				{
 					var plainBytes = decryptor.TransformFinalBlock(cipher, 0, cipher.Length);
-					return Encoding.UTF8.GetString(plainBytes);
+					return System.Text.Encoding.UTF8.GetString(plainBytes);
 				}
 			}
 		}

@@ -4,9 +4,7 @@ using EmailCapturePro.VAF.Services;
 using MFiles.VAF;
 using MFiles.VAF.AppTasks;
 using MFiles.VAF.Common;
-using MFiles.VAF.Configuration;
 using MFiles.VAF.Extensions;
-using MFiles.VAF.Extensions.Dashboards;
 using MFilesAPI;
 
 namespace EmailCapturePro.VAF
@@ -16,10 +14,9 @@ namespace EmailCapturePro.VAF
 	{
 		private const string UixPackageFileName = "EmailCapturePro.UIX.mfappx";
 
-		public VaultApplication()
-		{
-			AppTaskManager.RegisterTaskType<EmailSyncTaskQueue>();
-		}
+		[TaskQueue]
+		public const string QueueId = "EmailCapturePro.VaultApplication";
+		public const string EmailSyncTaskType = "EmailSync";
 
 		protected override void InitializeApplication(Vault vault)
 		{
@@ -33,26 +30,26 @@ namespace EmailCapturePro.VAF
 
 			if (Configuration.Enabled)
 			{
-				ScheduleEmailSync(vaultPersistent);
+				this.TaskQueueBackgroundOperationManager.EnsureBackgroundOperation(
+					vaultPersistent,
+					EmailSyncTaskType,
+					TimeSpan.FromMinutes(Math.Max(1, Configuration.SyncIntervalMinutes)),
+					RunEmailSync);
 			}
 		}
 
-		protected override void OnConfigurationUpdated(
-			IConfigurationRequestContext context,
-			ClientOperations clientOps,
-			Configuration oldConfiguration)
+		[TaskProcessor(QueueId, EmailSyncTaskType)]
+		public void ProcessEmailSync(ITaskProcessingJob<TaskDirective> job)
 		{
-			base.OnConfigurationUpdated(context, clientOps, oldConfiguration);
-
-			if (Configuration.Enabled)
-			{
-				ScheduleEmailSync(context.Vault);
-			}
+			RunEmailSync(job.Vault);
 		}
 
-		protected override CustomDashboardUI CreateCustomDashboardUI(IConfigurationRequestContext context)
+		private void RunEmailSync(Vault vault)
 		{
-			return new EmailCaptureDashboard(this, context);
+			if (!Configuration.Enabled)
+				return;
+
+			new EmailCaptureProcessingService(this).SyncAllMailboxes(vault);
 		}
 
 		private void InstallUixApplication(Vault vault)
@@ -77,15 +74,6 @@ namespace EmailCapturePro.VAF
 					SysUtils.ReportToEventLog(ex, "Email Capture Pro: échec installation UIX.");
 				}
 			}
-		}
-
-		private void ScheduleEmailSync(Vault vault)
-		{
-			var interval = Math.Max(1, Configuration.SyncIntervalMinutes);
-			AppTaskManager.ScheduleTask<EmailSyncTaskQueue>(
-				vault,
-				TimeSpan.FromMinutes(interval),
-				new EmailSyncTaskDirective());
 		}
 	}
 }

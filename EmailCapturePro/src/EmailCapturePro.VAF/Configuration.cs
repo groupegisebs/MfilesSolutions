@@ -1,11 +1,12 @@
 using System;
 using System.Runtime.Serialization;
 using MFiles.VAF.Configuration;
+using MFiles.VAF.Extensions.Configuration;
 
 namespace EmailCapturePro.VAF
 {
 	[DataContract]
-	public class Configuration
+	public class Configuration : ConfigurationBase
 	{
 		[DataMember]
 		[JsonConfEditor(
@@ -59,7 +60,7 @@ namespace EmailCapturePro.VAF
 		[DataMember]
 		[JsonConfEditor(
 			Label = "URL API externe (optionnel)",
-			HelpText = "Si renseignée, l'interface UIX et certaines opérations délèguent à l'API ASP.NET Core.",
+			HelpText = "Si renseignée, certaines opérations peuvent déléguer à l'API ASP.NET Core.",
 			DefaultValue = "")]
 		public string ExternalApiBaseUrl { get; set; } = string.Empty;
 	}
