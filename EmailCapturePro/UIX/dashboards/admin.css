@@ -120,8 +120,80 @@ button.secondary {
   color: #2563eb;
 }
 
-.checkbox {
-  margin-top: 12px;
-  flex-direction: row;
-  align-items: center;
+.hint {
+  font-size: 12px;
+  color: #6b7280;
 }
+
+.banner {
+  background: #fef3c7;
+  color: #92400e;
+  padding: 12px 16px;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.module-chip {
+  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid #e5e7eb;
+  background: #f9fafb;
+}
+
+.module-chip.on {
+  border-color: #86efac;
+  background: #f0fdf4;
+}
+
+.module-chip.off {
+  opacity: 0.65;
+}
+
+.chip-category {
+  display: block;
+  font-size: 11px;
+  color: #6b7280;
+}
+
+.chip-status {
+  display: block;
+  font-size: 12px;
+  margin-top: 4px;
+}
+
+.connector-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.connector-tabs .tab {
+  margin-top: 0;
+  background: #e5e7eb;
+  color: #111827;
+}
+
+.connector-tabs .tab.active {
+  background: #2563eb;
+  color: #fff;
+}
+
+.mailbox-form.hidden {
+  display: none;
+}
+
+.module-section.hidden {
+  display: none;
+}
+

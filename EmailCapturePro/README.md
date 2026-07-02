@@ -77,9 +77,16 @@ Dans **Other applications → Email Capture Pro → Configuration** :
 
 - Activer la capture email
 - Intervalle de synchronisation
+- **Modules UX et fonctionnels** — configurateur qui active/désactive chaque module pour l'interface UIX :
+  - Connecteurs : IMAP, Microsoft 365, Gmail
+  - Interface : dashboard, configurateur, boîtes mail, historique
+  - Traitement : classification, détection fournisseur/client, doublons
+  - Sync : manuelle / automatique
 - Alias classe document (`CL.Document`)
 - Alias type objet (`OT.Document`)
 - Clé de chiffrement IMAP
+
+L'UIX lit cette configuration via `EmailCapturePro_GetUxConfiguration` et affiche uniquement les modules actifs.
 
 ### 4. Utilisation dans M-Files
 
@@ -94,6 +101,8 @@ Le dashboard MFAppX appelle les **Vault Extension Methods** :
 
 | Méthode | Description |
 |---------|-------------|
+| `EmailCapturePro_GetUxConfiguration` | **Configurateur** — modules actifs pour l'UIX |
+| `EmailCapturePro_GetModuleDescriptors` | Liste des modules avec libellés et statut |
 | `EmailCapturePro_GetDashboardSummary` | Statistiques dashboard |
 | `EmailCapturePro_GetMailboxes` | Liste des boîtes IMAP |
 | `EmailCapturePro_SaveMailbox` | Ajouter/modifier une boîte |

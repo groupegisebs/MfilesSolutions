@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using EmailCapturePro.VAF.Modules;
 using EmailCapturePro.VAF.Services;
 using MFiles.VAF;
 using MFiles.VAF.AppTasks;
@@ -35,6 +36,9 @@ namespace EmailCapturePro.VAF
 		private void RunEmailSync(Vault vault)
 		{
 			if (!Configuration.Enabled)
+				return;
+
+			if (!new ConfiguratorService().IsModuleEnabled(Configuration, ModuleIds.AutomaticSync))
 				return;
 
 			new EmailCaptureProcessingService(this).SyncAllMailboxes(vault);

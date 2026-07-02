@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using EmailCapturePro.VAF.Modules;
 using EmailCapturePro.VAF.Models;
+using EmailCapturePro.VAF.Services;
 using MFiles.VAF.Common;
 using MFilesAPI;
 
@@ -10,6 +12,7 @@ namespace EmailCapturePro.VAF.Services
 	public class EmailCaptureProcessingService
 	{
 		private readonly VaultApplication _app;
+		private readonly ConfiguratorService _configurator = new ConfiguratorService();
 
 		public EmailCaptureProcessingService(VaultApplication app)
 		{
@@ -28,11 +31,21 @@ namespace EmailCapturePro.VAF.Services
 			if (mailbox == null || !mailbox.IsActive)
 				return;
 
+			var provider = _configurator.NormalizeProvider(mailbox.Provider);
+			if (!_configurator.IsConnectorEnabled(config, provider))
+				return;
+
+			if (!string.Equals(provider, "Imap", StringComparison.OrdinalIgnoreCase))
+				return;
+
 			var encryption = new SecretEncryption(config.EncryptionKey);
 			var imap = new ImapEmailService();
 			var classifier = new DocumentClassificationService();
 			var partyDetector = new BusinessPartyDetectionService();
 			var documentCreator = new MFilesDocumentCreator(config);
+			var useClassification = _configurator.IsModuleEnabled(config, ModuleIds.Classification);
+			var usePartyDetection = _configurator.IsModuleEnabled(config, ModuleIds.BusinessPartyDetection);
+			var useDuplicateDetection = _configurator.IsModuleEnabled(config, ModuleIds.DuplicateDetection);
 
 			foreach (var email in imap.FetchNewEmails(mailbox, encryption))
 			{
@@ -44,7 +57,7 @@ namespace EmailCapturePro.VAF.Services
 					if (attachment.Content.Length > config.MaxAttachmentSizeBytes)
 						continue;
 
-					if (store.ProcessedHashes.Contains(attachment.FileHash))
+					if (useDuplicateDetection && store.ProcessedHashes.Contains(attachment.FileHash))
 					{
 						AddJob(store, mailbox.Id, email, attachment, "Duplicate", null, "Hash déjà traité", 0);
 						continue;
@@ -53,9 +66,16 @@ namespace EmailCapturePro.VAF.Services
 					var stopwatch = Stopwatch.StartNew();
 					try
 					{
-						var documentType = classifier.Classify(email.Subject, email.BodyText, attachment.FileName);
-						var party = partyDetector.Detect(email.FromAddress, email.Subject, email.BodyText, store);
-						var partyName = party?.Name ?? string.Empty;
+						var documentType = useClassification
+							? classifier.Classify(email.Subject, email.BodyText, attachment.FileName)
+							: "Unknown";
+
+						var partyName = string.Empty;
+						if (usePartyDetection)
+						{
+							var party = partyDetector.Detect(email.FromAddress, email.Subject, email.BodyText, store);
+							partyName = party?.Name ?? string.Empty;
+						}
 
 						var objectId = documentCreator.CreateDocument(
 							vault,
@@ -68,7 +88,9 @@ namespace EmailCapturePro.VAF.Services
 							email.FromAddress,
 							attachment.FileHash);
 
-						store.ProcessedHashes.Add(attachment.FileHash);
+						if (useDuplicateDetection)
+							store.ProcessedHashes.Add(attachment.FileHash);
+
 						AddJob(store, mailbox.Id, email, attachment, "Completed", objectId, string.Empty, stopwatch.ElapsedMilliseconds, documentType, partyName);
 					}
 					catch (Exception ex)

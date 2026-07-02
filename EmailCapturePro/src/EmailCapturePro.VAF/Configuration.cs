@@ -1,5 +1,5 @@
-using System;
 using System.Runtime.Serialization;
+using EmailCapturePro.VAF.Modules;
 using MFiles.VAF.Configuration;
 using MFiles.VAF.Extensions.Configuration;
 
@@ -19,6 +19,12 @@ namespace EmailCapturePro.VAF
 			Label = "Intervalle de synchronisation (minutes)",
 			DefaultValue = 5)]
 		public int SyncIntervalMinutes { get; set; } = 5;
+
+		[DataMember]
+		[JsonConfEditor(
+			Label = "Modules UX et fonctionnels",
+			HelpText = "Active ou désactive les modules visibles et utilisables dans l'interface M-Files (UIX).")]
+		public UxModuleConfiguration Modules { get; set; } = new UxModuleConfiguration();
 
 		[DataMember]
 		[JsonConfEditor(

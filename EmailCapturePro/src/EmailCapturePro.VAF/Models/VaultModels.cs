@@ -19,6 +19,7 @@ namespace EmailCapturePro.VAF.Models
 		[DataMember] public string ImapPasswordEncrypted { get; set; } = string.Empty;
 		[DataMember] public bool UseSsl { get; set; } = true;
 		[DataMember] public string ProcessedFolderName { get; set; } = "EmailCapturePro/Processed";
+		[DataMember] public string Provider { get; set; } = "Imap";
 	}
 
 	[DataContract]

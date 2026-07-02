@@ -13,35 +13,51 @@
       <p>Administration de la capture email intégrée au coffre M-Files.</p>
     </header>
 
-    <section class="stats" id="stats">
+    <section id="appDisabledBanner" class="banner hidden">
+      La capture email est désactivée dans le configurateur M-Files Admin.
+    </section>
+
+    <section data-module="configurator_view" class="module-section">
+      <div class="section-header">
+        <h2>Configurateur — modules actifs</h2>
+        <span class="hint">Modifiable dans M-Files Admin → Email Capture Pro → Configuration</span>
+      </div>
+      <div id="moduleGrid" class="module-grid"></div>
+    </section>
+
+    <section data-module="dashboard" class="module-section stats" id="stats">
       <div class="card"><span class="label">Emails traités</span><strong id="statEmails">-</strong></div>
       <div class="card"><span class="label">Documents créés</span><strong id="statDocs">-</strong></div>
       <div class="card"><span class="label">Erreurs</span><strong id="statErrors">-</strong></div>
       <div class="card"><span class="label">Doublons</span><strong id="statDuplicates">-</strong></div>
     </section>
 
-    <section>
+    <section data-module="mailboxes" class="module-section">
       <div class="section-header">
-        <h2>Boîtes mail IMAP</h2>
+        <h2>Boîtes mail</h2>
         <button id="btnRefresh" type="button">Actualiser</button>
       </div>
       <table id="mailboxesTable">
         <thead>
           <tr>
             <th>Email</th>
-            <th>IMAP</th>
+            <th>Provider</th>
+            <th>Serveur</th>
             <th>Dernière sync</th>
             <th>Statut</th>
-            <th>Actions</th>
+            <th data-module="manual_sync">Actions</th>
           </tr>
         </thead>
         <tbody></tbody>
       </table>
     </section>
 
-    <section>
-      <h2>Ajouter une boîte IMAP</h2>
-      <form id="mailboxForm">
+    <section data-module="mailboxes" class="module-section">
+      <h2>Ajouter une boîte mail</h2>
+      <div id="connectorTabs" class="connector-tabs"></div>
+
+      <form id="mailboxFormImap" class="mailbox-form" data-connector="Imap">
+        <input type="hidden" name="provider" value="Imap" />
         <div class="grid">
           <label>Email<input name="emailAddress" type="email" required /></label>
           <label>Libellé<input name="displayName" type="text" /></label>
@@ -51,12 +67,43 @@
           <label>Mot de passe<input name="imapPassword" type="password" required /></label>
         </div>
         <label class="checkbox"><input name="useSsl" type="checkbox" checked /> SSL/TLS</label>
-        <button type="submit">Enregistrer</button>
+        <button type="submit">Enregistrer IMAP</button>
       </form>
+
+      <form id="mailboxFormGraph" class="mailbox-form hidden" data-connector="MicrosoftGraph">
+        <input type="hidden" name="provider" value="MicrosoftGraph" />
+        <p class="hint">Connecteur Microsoft 365 — configuration OAuth via M-Files Admin (à venir).</p>
+        <div class="grid">
+          <label>Email<input name="emailAddress" type="email" required /></label>
+          <label>Libellé<input name="displayName" type="text" /></label>
+        </div>
+        <button type="submit" disabled>Enregistrer Microsoft 365</button>
+      </form>
+
+      <form id="mailboxFormGmail" class="mailbox-form hidden" data-connector="Gmail">
+        <input type="hidden" name="provider" value="Gmail" />
+        <p class="hint">Connecteur Gmail — configuration OAuth via M-Files Admin (à venir).</p>
+        <div class="grid">
+          <label>Email<input name="emailAddress" type="email" required /></label>
+          <label>Libellé<input name="displayName" type="text" /></label>
+        </div>
+        <button type="submit" disabled>Enregistrer Gmail</button>
+      </form>
+
       <p id="formMessage" class="message"></p>
     </section>
 
-    <section>
+    <section data-module="capture_rules" class="module-section">
+      <h2>Règles de capture</h2>
+      <p class="hint">Module activé — édition avancée à venir. Utilisez M-Files Admin pour la configuration serveur.</p>
+    </section>
+
+    <section data-module="mfiles_mapping" class="module-section">
+      <h2>Mapping M-Files</h2>
+      <p class="hint">Module activé — mapping document type → classe M-Files configurable dans M-Files Admin.</p>
+    </section>
+
+    <section data-module="processing_history" class="module-section">
       <h2>Historique de traitement</h2>
       <table id="jobsTable">
         <thead>
@@ -65,7 +112,7 @@
             <th>Statut</th>
             <th>Sujet</th>
             <th>Fichier</th>
-            <th>Type</th>
+            <th data-module="classification">Type</th>
             <th>Objet M-Files</th>
           </tr>
         </thead>

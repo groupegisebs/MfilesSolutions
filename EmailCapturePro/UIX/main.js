@@ -18,6 +18,30 @@ function handleNewShellFrame(shellFrame) {
 
 function registerCommands(shellFrame) {
 	try {
+		shellFrame.Vault.VaultExtensionMethodOperations.ExecuteVaultExtensionMethod(
+			"EmailCapturePro_GetUxConfiguration",
+			"",
+			function (result) {
+				var config = {};
+				try { config = JSON.parse(result); } catch (e) { return; }
+
+				if (config.modules && config.modules.dashboard === false) {
+					return;
+				}
+
+				addDashboardCommand(shellFrame);
+			},
+			function () {
+				addDashboardCommand(shellFrame);
+			}
+		);
+	} catch (e) {
+		addDashboardCommand(shellFrame);
+	}
+}
+
+function addDashboardCommand(shellFrame) {
+	try {
 		var commands = shellFrame.Commands;
 		var cmd = commands.CreateCustomCommand("EmailCapturePro_OpenDashboard");
 		cmd.Title = "Email Capture Pro";
