@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:noNamespaceSchemaLocation="http://www.m-files.com/schemas/appdef-client-v5.xsd">
+  <guid>66760f58-1257-45b6-a597-d1ff57b1efa0</guid>
+  <name>Email Capture Pro (UI)</name>
+  <version>1.0.0</version>
+  <description>Interface d'administration Email Capture Pro dans M-Files Desktop et Web.</description>
+  <publisher>Email Capture Pro</publisher>
+  <copyright>(c) Email Capture Pro</copyright>
+  <required-mfiles-version>22.3.0.0</required-mfiles-version>
+  <master-application-guid>7c85558a-05b3-45a2-84c4-6cacfec14971</master-application-guid>
+  <enabled-by-default>true</enabled-by-default>
+  <platforms>
+    <platform>Desktop</platform>
+    <platform>Web</platform>
+  </platforms>
+  <modules>
+    <module environment="shellui">
+      <file>main.js</file>
+    </module>
+  </modules>
+  <dashboards>
+    <dashboard id="emailCaptureDashboard">
+      <content>dashboards/admin.html</content>
+    </dashboard>
+  </dashboards>
+</application>

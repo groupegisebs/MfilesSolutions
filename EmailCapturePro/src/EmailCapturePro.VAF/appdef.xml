@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+             xsi:noNamespaceSchemaLocation="http://www.m-files.com/schemas/appdef-server-v5.xsd">
+  <guid>7c85558a-05b3-45a2-84c4-6cacfec14971</guid>
+  <name>Email Capture Pro</name>
+  <version>1.0.0</version>
+  <description>Capture automatique d'emails et pièces jointes vers M-Files avec classification et détection fournisseur/client.</description>
+  <publisher>Email Capture Pro</publisher>
+  <copyright>(c) Email Capture Pro</copyright>
+  <required-mfiles-version>22.3.0.0</required-mfiles-version>
+  <multi-server-compatible>true</multi-server-compatible>
+  <extension-object>EmailCapturePro.VAF.VaultApplication</extension-object>
+  <assembly>EmailCapturePro.VAF.dll</assembly>
+  <install>Install</install>
+  <uninstall>Uninstall</uninstall>
+  <initialize>Initialize</initialize>
+  <uninitialize>Uninitialize</uninitialize>
+  <start-operations>StartOperations</start-operations>
+</application>

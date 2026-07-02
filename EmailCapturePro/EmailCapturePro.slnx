@@ -4,6 +4,7 @@
     <Project Path="src/EmailCapturePro.Application/EmailCapturePro.Application.csproj" />
     <Project Path="src/EmailCapturePro.Domain/EmailCapturePro.Domain.csproj" />
     <Project Path="src/EmailCapturePro.Infrastructure/EmailCapturePro.Infrastructure.csproj" />
+    <Project Path="src/EmailCapturePro.VAF/EmailCapturePro.VAF.csproj" />
     <Project Path="src/EmailCapturePro.Worker/EmailCapturePro.Worker.csproj" />
   </Folder>
 </Solution>

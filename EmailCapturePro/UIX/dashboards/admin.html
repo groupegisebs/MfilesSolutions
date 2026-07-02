@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Email Capture Pro</title>
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Email Capture Pro</h1>
+      <p>Administration de la capture email intégrée au coffre M-Files.</p>
+    </header>
+
+    <section class="stats" id="stats">
+      <div class="card"><span class="label">Emails traités</span><strong id="statEmails">-</strong></div>
+      <div class="card"><span class="label">Documents créés</span><strong id="statDocs">-</strong></div>
+      <div class="card"><span class="label">Erreurs</span><strong id="statErrors">-</strong></div>
+      <div class="card"><span class="label">Doublons</span><strong id="statDuplicates">-</strong></div>
+    </section>
+
+    <section>
+      <div class="section-header">
+        <h2>Boîtes mail IMAP</h2>
+        <button id="btnRefresh" type="button">Actualiser</button>
+      </div>
+      <table id="mailboxesTable">
+        <thead>
+          <tr>
+            <th>Email</th>
+            <th>IMAP</th>
+            <th>Dernière sync</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Ajouter une boîte IMAP</h2>
+      <form id="mailboxForm">
+        <div class="grid">
+          <label>Email<input name="emailAddress" type="email" required /></label>
+          <label>Libellé<input name="displayName" type="text" /></label>
+          <label>Hôte IMAP<input name="imapHost" type="text" required placeholder="imap.example.com" /></label>
+          <label>Port<input name="imapPort" type="number" value="993" /></label>
+          <label>Utilisateur<input name="imapUsername" type="text" required /></label>
+          <label>Mot de passe<input name="imapPassword" type="password" required /></label>
+        </div>
+        <label class="checkbox"><input name="useSsl" type="checkbox" checked /> SSL/TLS</label>
+        <button type="submit">Enregistrer</button>
+      </form>
+      <p id="formMessage" class="message"></p>
+    </section>
+
+    <section>
+      <h2>Historique de traitement</h2>
+      <table id="jobsTable">
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Statut</th>
+            <th>Sujet</th>
+            <th>Fichier</th>
+            <th>Type</th>
+            <th>Objet M-Files</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </section>
+  </div>
+  <script src="admin.js"></script>
+</body>
+</html>
