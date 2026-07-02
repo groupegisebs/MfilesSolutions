@@ -1,0 +1,56 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: emailcapturepro
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: api
+    ports:
+      - "8080:8080"
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=emailcapturepro;Username=postgres;Password=postgres"
+      Encryption__Key: "${ENCRYPTION_KEY:-dev-encryption-key-change-in-production-32chars}"
+      MFiles__UseMockService: "true"
+      ASPNETCORE_ENVIRONMENT: Development
+    volumes:
+      - attachments:/app/data/attachments
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: worker
+    environment:
+      ConnectionStrings__DefaultConnection: "Host=postgres;Port=5432;Database=emailcapturepro;Username=postgres;Password=postgres"
+      Encryption__Key: "${ENCRYPTION_KEY:-dev-encryption-key-change-in-production-32chars}"
+      MFiles__UseMockService: "true"
+      SyncWorker__DefaultPollingIntervalSeconds: "60"
+    volumes:
+      - attachments:/app/data/attachments
+    depends_on:
+      postgres:
+        condition: service_healthy
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:
+  attachments:

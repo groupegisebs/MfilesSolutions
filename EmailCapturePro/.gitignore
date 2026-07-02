@@ -1,0 +1,21 @@
+# Build
+bin/
+obj/
+*.user
+*.suo
+.vs/
+
+# Data
+data/
+*.db
+
+# IDE
+.idea/
+*.swp
+
+# Secrets
+appsettings.*.local.json
+.env
+
+# Docker
+**/pgdata/

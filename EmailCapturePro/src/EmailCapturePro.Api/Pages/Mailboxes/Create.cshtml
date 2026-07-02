@@ -1,0 +1,60 @@
+@page
+@model EmailCapturePro.Api.Pages.Mailboxes.CreateModel
+@{
+    ViewData["Title"] = "Ajouter boîte IMAP";
+}
+
+<h3>Ajouter une boîte IMAP</h3>
+
+<form method="post" class="mt-3">
+    <div class="row g-3">
+        <div class="col-md-6">
+            <label asp-for="Input.EmailAddress" class="form-label"></label>
+            <input asp-for="Input.EmailAddress" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.DisplayName" class="form-label"></label>
+            <input asp-for="Input.DisplayName" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.ImapHost" class="form-label"></label>
+            <input asp-for="Input.ImapHost" class="form-control" placeholder="imap.example.com" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Input.ImapPort" class="form-label"></label>
+            <input asp-for="Input.ImapPort" class="form-control" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Input.UseSsl" class="form-label"></label>
+            <select asp-for="Input.UseSsl" class="form-select">
+                <option value="true">Oui</option>
+                <option value="false">Non</option>
+            </select>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.ImapUsername" class="form-label"></label>
+            <input asp-for="Input.ImapUsername" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.ImapPassword" class="form-label"></label>
+            <input asp-for="Input.ImapPassword" type="password" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Input.DefaultMFilesVault" class="form-label"></label>
+            <input asp-for="Input.DefaultMFilesVault" class="form-control" value="default-vault" />
+        </div>
+        <div class="col-md-3">
+            <label asp-for="Input.PollingIntervalMinutes" class="form-label"></label>
+            <input asp-for="Input.PollingIntervalMinutes" class="form-control" />
+        </div>
+    </div>
+    <div class="mt-3">
+        <button type="submit" class="btn btn-primary">Enregistrer</button>
+        <a asp-page="Index" class="btn btn-secondary">Annuler</a>
+    </div>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.ErrorMessage))
+{
+    <div class="alert alert-danger mt-3">@Model.ErrorMessage</div>
+}

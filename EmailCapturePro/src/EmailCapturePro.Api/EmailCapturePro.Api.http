@@ -1,0 +1,6 @@
+@EmailCapturePro.Api_HostAddress = http://localhost:5209
+
+GET {{EmailCapturePro.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

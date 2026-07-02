@@ -1,0 +1,23 @@
+[
+  {
+    "name": "Factures fournisseur",
+    "priority": 1,
+    "targetDocumentType": "SupplierInvoice",
+    "subjectContains": "facture",
+    "fileNamePattern": ".*\\.(pdf|PDF)$",
+    "keywordsJson": "invoice,facture,avoir"
+  },
+  {
+    "name": "Bons de commande",
+    "priority": 2,
+    "targetDocumentType": "PurchaseOrder",
+    "subjectContains": "commande",
+    "keywordsJson": "purchase order,bon de commande,po-"
+  },
+  {
+    "name": "Contrats",
+    "priority": 3,
+    "targetDocumentType": "Contract",
+    "keywordsJson": "contrat,contract,agreement"
+  }
+]

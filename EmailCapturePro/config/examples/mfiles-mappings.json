@@ -1,0 +1,28 @@
+[
+  {
+    "name": "Default document mapping",
+    "vaultId": "default-vault",
+    "objectTypeId": 0,
+    "classId": 0,
+    "workflowId": 100,
+    "workflowStateId": 1,
+    "isDefault": true,
+    "propertiesJson": {
+      "Source": "EmailCapturePro",
+      "PDocumentClass": "Document"
+    }
+  },
+  {
+    "name": "Supplier invoice mapping",
+    "vaultId": "default-vault",
+    "objectTypeId": 0,
+    "classId": 10,
+    "documentType": "SupplierInvoice",
+    "workflowId": 100,
+    "workflowStateId": 2,
+    "propertiesJson": {
+      "ClassAlias": "SupplierInvoice",
+      "PDocumentClass": "Supplier Invoice"
+    }
+  }
+]
