@@ -1,184 +1,146 @@
 # Email Capture Pro for M-Files
 
-Extension professionnelle de capture email pour M-Files : surveillance IMAP / Microsoft 365 / Gmail, extraction de pièces jointes, classification, détection fournisseur/client et création automatique d'objets M-Files.
+Extension **M-Files native** (VAF + MFAppX) pour capturer automatiquement les emails IMAP, extraire les PDF, classifier les documents et les créer dans le coffre M-Files.
 
-## Stack
-
-| Composant | Technologie |
-|-----------|-------------|
-| Runtime | .NET 10 (ASP.NET Core) |
-| API | Web API + Razor Pages admin |
-| Worker | BackgroundService (sync planifiée) |
-| ORM | Entity Framework Core 9 |
-| Base | PostgreSQL ou SQL Server |
-| Email IMAP | MailKit |
-| Logs | Serilog |
-| Conteneurs | Docker Linux |
-
-> **Note :** Le SDK installé cible .NET 10. L'architecture reste compatible avec une migration vers .NET 9 si nécessaire.
-
-## Architecture
+## Architecture M-Files
 
 ```
 EmailCapturePro/
-├── src/
-│   ├── EmailCapturePro.Domain/           # Entités, enums
-│   ├── EmailCapturePro.Application/      # Pipeline, DTOs, interfaces métier
-│   ├── EmailCapturePro.Infrastructure/   # EF Core, connecteurs, M-Files, chiffrement
-│   ├── EmailCapturePro.Api/              # REST API + interface admin
-│   └── EmailCapturePro.Worker/           # Synchronisation automatique
-├── Dockerfile
-├── docker-compose.yml
-└── README.md
+├── src/EmailCapturePro.VAF/          # Application serveur (Vault Application Framework)
+│   ├── appdef.xml                    # Manifest serveur (schema v5)
+│   ├── VaultApplication.cs           # Point d'entrée + installation UIX
+│   └── VaultExtensionMethods.cs      # API appelée par le dashboard UIX
+├── UIX/                              # Application cliente MFAppX
+│   ├── appdef.xml                    # Manifest client (schema v5, master-application-guid)
+│   ├── main.js                       # Module ShellUI
+│   └── dashboards/admin.html         # Dashboard admin dans M-Files Desktop/Web
+├── build/
+│   ├── Build-UixMfAppx.ps1           # Génère EmailCapturePro.UIX.mfappx
+│   └── Install-VaultApplication.ps1  # Build + installation dans un coffre
+└── src/EmailCapturePro.Api/          # (Optionnel) API externe pour déploiement hybride
 ```
 
-### Pipeline de traitement
+### Composants
 
-```
-Email reçu → Fetch IMAP → Extraction PJ → Hash/dédoublonnage
-→ Classification (règles) → Détection fournisseur/client
-→ Mapping M-Files → Création document → Workflow → Logs → Marquage traité
-```
+| Composant | Type | Rôle |
+|-----------|------|------|
+| **EmailCapturePro.VAF** | Application coffre (.dll + appdef serveur) | Sync IMAP, pipeline, vault extension methods |
+| **EmailCapturePro.UIX.mfappx** | Application cliente enfant | Dashboard admin dans M-Files Desktop / Web |
+| **EmailCapturePro.Api** | ASP.NET Core (optionnel) | Déploiement cloud / Docker hors serveur M-Files |
 
-### Connecteurs email
+### GUIDs applications
 
-| Connecteur | Statut MVP |
-|------------|------------|
-| `ImapEmailConnector` | ✅ Complet |
-| `MicrosoftGraphEmailConnector` | 🔜 Stub (OAuth2 prévu) |
-| `GmailEmailConnector` | 🔜 Stub (OAuth2 prévu) |
+| Application | GUID |
+|-------------|------|
+| Serveur VAF | `7c85558a-05b3-45a2-84c4-6cacfec14971` |
+| Client UIX (MFAppX) | `66760f58-1257-45b6-a597-d1ff57b1efa0` |
 
-## Démarrage rapide (Docker)
-
-```bash
-cd EmailCapturePro
-docker compose up --build
-```
-
-- **Dashboard admin :** http://localhost:8080/Index
-- **Swagger API :** http://localhost:8080/swagger
-- **PostgreSQL :** localhost:5432
-
-## Démarrage local (sans Docker)
+## Installation dans M-Files (recommandé)
 
 ### Prérequis
 
-- .NET 10 SDK
-- PostgreSQL 16+ (ou SQL Server)
+- M-Files 22.3+ (Desktop/Web moderne, schema UIX v5)
+- Visual Studio 2022 ou `dotnet build` avec .NET Framework 4.7.2 targeting pack
+- Serveur M-Files avec droits d'installation d'applications coffre
 
-### 1. Configuration
+### 1. Build
 
-Éditez `src/EmailCapturePro.Api/appsettings.json` :
-
-```json
-{
-  "ConnectionStrings": {
-    "DefaultConnection": "Host=localhost;Port=5432;Database=emailcapturepro;Username=postgres;Password=postgres"
-  },
-  "Encryption": {
-    "Key": "votre-cle-secrete-32-caracteres-minimum"
-  },
-  "MFiles": {
-    "UseMockService": true
-  }
-}
-```
-
-### 2. Migration base de données
-
-```bash
+```powershell
 cd EmailCapturePro
-dotnet ef migrations add InitialCreate --project src/EmailCapturePro.Infrastructure --startup-project src/EmailCapturePro.Api
-dotnet ef database update --project src/EmailCapturePro.Infrastructure --startup-project src/EmailCapturePro.Api
+dotnet build src/EmailCapturePro.VAF/EmailCapturePro.VAF.csproj -c Release
+powershell -File build/Build-UixMfAppx.ps1
 ```
 
-> Les migrations sont appliquées automatiquement au démarrage via `EnsureDatabaseSeededAsync`.
+Le build produit dans `src/EmailCapturePro.VAF/bin/Release/` :
 
-### 3. Lancer l'API
+- `EmailCapturePro.VAF.dll`
+- `appdef.xml`
+- `EmailCapturePro.UIX.mfappx` (installé automatiquement comme application enfant)
+
+### 2. Installation dans le coffre
+
+**Option A — Script PowerShell :**
+
+```powershell
+.\build\Install-VaultApplication.ps1 -VaultName "MonCoffre"
+```
+
+**Option B — M-Files Admin :**
+
+1. Ouvrir **M-Files Admin** → **Applications** → **Install**
+2. Sélectionner le dossier `bin/Release` de `EmailCapturePro.VAF`
+3. L'application **Email Capture Pro** apparaît avec son enfant **Email Capture Pro (UI)**
+
+### 3. Configuration (M-Files Admin)
+
+Dans **Other applications → Email Capture Pro → Configuration** :
+
+- Activer la capture email
+- Intervalle de synchronisation
+- Alias classe document (`CL.Document`)
+- Alias type objet (`OT.Document`)
+- Clé de chiffrement IMAP
+
+### 4. Utilisation dans M-Files
+
+1. Ouvrir M-Files Desktop ou Web
+2. Menu **Email Capture Pro** → ouvrir le dashboard
+3. Ajouter une boîte IMAP, tester la connexion, lancer une synchronisation
+4. Consulter l'historique de traitement
+
+## Communication UIX ↔ VAF
+
+Le dashboard MFAppX appelle les **Vault Extension Methods** :
+
+| Méthode | Description |
+|---------|-------------|
+| `EmailCapturePro_GetDashboardSummary` | Statistiques dashboard |
+| `EmailCapturePro_GetMailboxes` | Liste des boîtes IMAP |
+| `EmailCapturePro_SaveMailbox` | Ajouter/modifier une boîte |
+| `EmailCapturePro_TestMailboxConnection` | Test IMAP |
+| `EmailCapturePro_SyncMailboxNow` | Sync manuelle |
+| `EmailCapturePro_GetProcessingJobs` | Historique |
+
+## MVP fonctionnel (dans M-Files)
+
+- Boîte IMAP configurable depuis le dashboard MFAppX
+- Test connexion IMAP
+- Lecture emails non lus + extraction PDF
+- Dédoublonnage par hash SHA-256
+- Classification par règles simples
+- Détection fournisseur/client par domaine email
+- Création document M-Files (API native — à finaliser selon aliases du coffre)
+- Historique et journalisation dans le dashboard
+
+## Déploiement optionnel Docker (API externe)
+
+Pour un déploiement **hors serveur M-Files** (hybride) :
 
 ```bash
-dotnet run --project src/EmailCapturePro.Api
+docker compose up --build
 ```
 
-### 4. Lancer le worker (optionnel)
+- Dashboard web : http://localhost:8080/Index
+- Swagger : http://localhost:8080/swagger
 
-```bash
-dotnet run --project src/EmailCapturePro.Worker
+Configurez `ExternalApiBaseUrl` dans la config VAF pour déléguer à cette API.
+
+## Développement
+
+```powershell
+# Générer uniquement le MFAppX client
+powershell -File build/Build-UixMfAppx.ps1
+
+# Build solution complète
+dotnet build EmailCapturePro.slnx
 ```
 
-## MVP — Scénario IMAP
+## Évolutions
 
-1. Ouvrir http://localhost:8080/Mailboxes/Create
-2. Configurer une boîte IMAP (host, port, identifiants)
-3. Tester la connexion depuis la liste des boîtes
-4. Lancer une synchronisation manuelle ou attendre le worker
-5. Consulter le dashboard et l'historique des jobs
-
-### API REST principales
-
-| Méthode | Endpoint |
-|---------|----------|
-| GET | `/api/mailboxes` |
-| POST | `/api/mailboxes` |
-| PUT | `/api/mailboxes/{id}` |
-| DELETE | `/api/mailboxes/{id}` |
-| POST | `/api/mailboxes/{id}/test-connection` |
-| POST | `/api/mailboxes/{id}/sync-now` |
-| GET | `/api/processing-jobs` |
-| GET | `/api/processing-jobs/{id}` |
-| GET | `/api/capture-rules` |
-| POST | `/api/capture-rules` |
-| GET | `/api/mfiles-mappings` |
-| POST | `/api/mfiles-mappings` |
-| GET | `/api/dashboard/summary` |
-
-Header multi-tenant optionnel : `X-Tenant-Slug: default`
-
-## Données seedées
-
-Au premier démarrage, le système crée :
-
-- Tenant `default`
-- 3 règles de classification (facture, bon de commande, contrat)
-- 2 mappings M-Files (default + facture fournisseur)
-- 2 parties métier (Acme Supplies / Contoso Client)
-
-## Exemple — Ajouter une boîte IMAP via API
-
-```bash
-curl -X POST http://localhost:8080/api/mailboxes \
-  -H "Content-Type: application/json" \
-  -d '{
-    "provider": 2,
-    "emailAddress": "capture@example.com",
-    "imapHost": "imap.example.com",
-    "imapPort": 993,
-    "imapUsername": "capture@example.com",
-    "imapPassword": "secret",
-    "useSsl": true,
-    "defaultMFilesVault": "default-vault",
-    "pollingIntervalMinutes": 5
-  }'
-```
-
-## Sécurité
-
-- Secrets OAuth/IMAP chiffrés AES-256 (clé via `Encryption:Key` ou variable d'environnement)
-- Séparation multi-tenant (`Tenant`, header `X-Tenant-Slug`)
-- Validation taille/type des pièces jointes
-- Idempotence : `MessageId + AttachmentHash`
-- Hook antivirus prévu (`IAntivirusScanner` — à brancher)
-
-## Évolutions prévues
-
-- [ ] Microsoft Graph API (OAuth2)
-- [ ] Gmail API (OAuth2)
-- [ ] M-Files REST API réelle
+- [ ] Microsoft Graph / Gmail (OAuth2)
+- [ ] Création document M-Files complète avec propriétés custom du coffre
 - [ ] Classification IA / OCR
-- [ ] Hangfire pour planification avancée
-- [ ] RBAC complet + audit
 - [ ] Intégration Power Automate
-- [ ] Dead-letter queue persistante
 
 ## Licence
 

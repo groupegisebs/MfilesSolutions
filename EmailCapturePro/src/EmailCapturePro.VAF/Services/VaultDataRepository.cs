@@ -1,53 +1,38 @@
 using System;
+using System.IO;
 using EmailCapturePro.VAF.Models;
-using MFilesAPI;
-using MFiles.VAF.Extensions;
+using Newtonsoft.Json;
 
 namespace EmailCapturePro.VAF.Services
 {
 	public class VaultDataRepository
 	{
-		private const string NamespaceName = "EmailCapturePro";
-		private const string StoreKey = "DataStore";
-
-		private readonly Vault _vault;
-
-		public VaultDataRepository(Vault vault)
+		private static string GetStorePath()
 		{
-			_vault = vault;
+			return Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "emailcapture-data.json");
 		}
 
 		public VaultDataStore Load()
 		{
 			try
 			{
-				var namedValues = _vault.NamedValueStorageOperations.GetNamedValues(NamespaceName);
-				foreach (NamedValue namedValue in namedValues)
-				{
-					if (!string.Equals(namedValue.Name, StoreKey, StringComparison.OrdinalIgnoreCase))
-						continue;
+				var path = GetStorePath();
+				if (!File.Exists(path))
+					return CreateDefaultStore();
 
-					var json = namedValue.Value.DisplayValue;
-					if (string.IsNullOrWhiteSpace(json))
-						return CreateDefaultStore();
-
-					return JsonConvert.Deserialize<VaultDataStore>(json) ?? CreateDefaultStore();
-				}
+				var json = File.ReadAllText(path);
+				return JsonConvert.DeserializeObject<VaultDataStore>(json) ?? CreateDefaultStore();
 			}
 			catch
 			{
-				// Ignore and return default store.
+				return CreateDefaultStore();
 			}
-
-			return CreateDefaultStore();
 		}
 
 		public void Save(VaultDataStore store)
 		{
-			var json = JsonConvert.Serialize(store);
-			var namedValue = new NamedValue { Name = StoreKey };
-			namedValue.Value.SetValue(MFDataType.MFDatatypeMultiLineText, json);
-			_vault.NamedValueStorageOperations.SetNamedValue(NamespaceName, namedValue);
+			var json = JsonConvert.SerializeObject(store);
+			File.WriteAllText(GetStorePath(), json);
 		}
 
 		private static VaultDataStore CreateDefaultStore()

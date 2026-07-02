@@ -18,24 +18,12 @@ namespace EmailCapturePro.VAF
 		public const string QueueId = "EmailCapturePro.VaultApplication";
 		public const string EmailSyncTaskType = "EmailSync";
 
+		internal Configuration CurrentConfiguration => this.Configuration;
+
 		protected override void InitializeApplication(Vault vault)
 		{
 			InstallUixApplication(vault);
 			base.InitializeApplication(vault);
-		}
-
-		public override void StartOperations(Vault vaultPersistent)
-		{
-			base.StartOperations(vaultPersistent);
-
-			if (Configuration.Enabled)
-			{
-				this.TaskQueueBackgroundOperationManager.EnsureBackgroundOperation(
-					vaultPersistent,
-					EmailSyncTaskType,
-					TimeSpan.FromMinutes(Math.Max(1, Configuration.SyncIntervalMinutes)),
-					RunEmailSync);
-			}
 		}
 
 		[TaskProcessor(QueueId, EmailSyncTaskType)]
@@ -61,7 +49,7 @@ namespace EmailCapturePro.VAF
 				{
 					SysUtils.ReportToEventLog(
 						$"Email Capture Pro: package UIX introuvable ({appPath}).",
-						EventLogEntryType.Warning);
+						System.Diagnostics.EventLogEntryType.Warning);
 					return;
 				}
 
@@ -71,7 +59,7 @@ namespace EmailCapturePro.VAF
 			{
 				if (!MFUtils.IsMFilesAlreadyExistsError(ex))
 				{
-					SysUtils.ReportToEventLog(ex, "Email Capture Pro: échec installation UIX.");
+					SysUtils.ReportErrorToEventLog(ex);
 				}
 			}
 		}

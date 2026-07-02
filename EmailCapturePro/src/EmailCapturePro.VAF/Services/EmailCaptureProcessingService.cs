@@ -18,11 +18,11 @@ namespace EmailCapturePro.VAF.Services
 
 		public void SyncMailbox(Vault vault, Guid mailboxId)
 		{
-			var config = _app.Configuration;
+			var config = _app.CurrentConfiguration;
 			if (!config.Enabled)
 				return;
 
-			var repository = new VaultDataRepository(vault);
+			var repository = new VaultDataRepository();
 			var store = repository.Load();
 			var mailbox = store.Mailboxes.FirstOrDefault(m => m.Id == mailboxId);
 			if (mailbox == null || !mailbox.IsActive)
@@ -44,7 +44,6 @@ namespace EmailCapturePro.VAF.Services
 					if (attachment.Content.Length > config.MaxAttachmentSizeBytes)
 						continue;
 
-					var idempotencyKey = $"{email.MessageId}:{attachment.FileHash}";
 					if (store.ProcessedHashes.Contains(attachment.FileHash))
 					{
 						AddJob(store, mailbox.Id, email, attachment, "Duplicate", null, "Hash déjà traité", 0);
@@ -75,7 +74,7 @@ namespace EmailCapturePro.VAF.Services
 					catch (Exception ex)
 					{
 						AddJob(store, mailbox.Id, email, attachment, "Failed", null, ex.Message, stopwatch.ElapsedMilliseconds);
-						SysUtils.ReportToEventLog(ex, "Email Capture Pro: échec traitement pièce jointe.");
+						SysUtils.ReportErrorToEventLog(ex);
 					}
 				}
 
@@ -89,7 +88,7 @@ namespace EmailCapturePro.VAF.Services
 
 		public void SyncAllMailboxes(Vault vault)
 		{
-			var store = new VaultDataRepository(vault).Load();
+			var store = new VaultDataRepository().Load();
 			foreach (var mailbox in store.Mailboxes.Where(m => m.IsActive))
 			{
 				try
@@ -98,7 +97,7 @@ namespace EmailCapturePro.VAF.Services
 				}
 				catch (Exception ex)
 				{
-					SysUtils.ReportToEventLog(ex, $"Email Capture Pro: échec sync {mailbox.EmailAddress}");
+					SysUtils.ReportErrorToEventLog(ex);
 				}
 			}
 		}

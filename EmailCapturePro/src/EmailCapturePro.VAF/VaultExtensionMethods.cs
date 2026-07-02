@@ -4,7 +4,6 @@ using EmailCapturePro.VAF.Models;
 using EmailCapturePro.VAF.Services;
 using MFiles.VAF;
 using MFiles.VAF.Common;
-using MFiles.VAF.Extensions;
 using MFilesAPI;
 using Newtonsoft.Json;
 
@@ -15,7 +14,7 @@ namespace EmailCapturePro.VAF
 		[VaultExtensionMethod("EmailCapturePro_GetDashboardSummary", RequiredVaultAccess = MFVaultAccess.MFVaultAccessNone)]
 		public string GetDashboardSummary(EventHandlerEnvironment env)
 		{
-			var store = new VaultDataRepository(env.Vault).Load();
+			var store = new VaultDataRepository().Load();
 			var today = DateTime.UtcNow.Date;
 
 			var jobsToday = store.ProcessingJobs.Where(j => j.CreatedAt >= today).ToList();
@@ -43,7 +42,7 @@ namespace EmailCapturePro.VAF
 		[VaultExtensionMethod("EmailCapturePro_GetMailboxes", RequiredVaultAccess = MFVaultAccess.MFVaultAccessNone)]
 		public string GetMailboxes(EventHandlerEnvironment env)
 		{
-			var store = new VaultDataRepository(env.Vault).Load();
+			var store = new VaultDataRepository().Load();
 			return JsonConvert.SerializeObject(store.Mailboxes);
 		}
 
@@ -54,7 +53,7 @@ namespace EmailCapturePro.VAF
 			if (mailbox == null || string.IsNullOrWhiteSpace(mailbox.EmailAddress))
 				return JsonConvert.SerializeObject(new { success = false, message = "Email requis." });
 
-			var repository = new VaultDataRepository(env.Vault);
+			var repository = new VaultDataRepository();
 			var store = repository.Load();
 			var encryption = new SecretEncryption(Configuration.EncryptionKey);
 
@@ -66,7 +65,9 @@ namespace EmailCapturePro.VAF
 
 			var existing = store.Mailboxes.FirstOrDefault(m => m.Id == mailbox.Id);
 			if (existing == null)
+			{
 				store.Mailboxes.Add(mailbox);
+			}
 			else
 			{
 				if (mailbox.ImapPasswordEncrypted.StartsWith("enc:"))
@@ -89,7 +90,7 @@ namespace EmailCapturePro.VAF
 		public string TestMailboxConnection(EventHandlerEnvironment env)
 		{
 			var mailboxId = Guid.Parse(env.Input ?? Guid.Empty.ToString());
-			var store = new VaultDataRepository(env.Vault).Load();
+			var store = new VaultDataRepository().Load();
 			var mailbox = store.Mailboxes.FirstOrDefault(m => m.Id == mailboxId);
 			if (mailbox == null)
 				return JsonConvert.SerializeObject(new { success = false, message = "Boîte introuvable." });
@@ -109,7 +110,7 @@ namespace EmailCapturePro.VAF
 		[VaultExtensionMethod("EmailCapturePro_GetProcessingJobs", RequiredVaultAccess = MFVaultAccess.MFVaultAccessNone)]
 		public string GetProcessingJobs(EventHandlerEnvironment env)
 		{
-			var store = new VaultDataRepository(env.Vault).Load();
+			var store = new VaultDataRepository().Load();
 			return JsonConvert.SerializeObject(store.ProcessingJobs.Take(100));
 		}
 	}

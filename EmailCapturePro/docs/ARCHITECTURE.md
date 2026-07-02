@@ -1,90 +1,59 @@
-# Architecture — Email Capture Pro for M-Files
+# Architecture M-Files — Email Capture Pro
 
-## Vue d'ensemble
+## Modèle de déploiement
 
-Solution modulaire en couches inspirée de Clean Architecture :
+Email Capture Pro est une **extension M-Files native** composée de deux packages :
 
 ```mermaid
 flowchart TB
-    subgraph Presentation
-        API[EmailCapturePro.Api]
-        Worker[EmailCapturePro.Worker]
+    subgraph MFilesServer["Serveur M-Files"]
+        VAF[EmailCapturePro.VAF.dll]
+        VAF --> NVS[(Fichier local / config)]
+        VAF --> IMAP[IMAP MailKit]
+        VAF --> Pipeline[Pipeline capture]
+        Pipeline --> MFilesAPI[ObjectOperations M-Files]
     end
 
-    subgraph Application
-        Pipeline[EmailProcessingPipeline]
-        Classifier[RuleBasedDocumentClassifier]
-        Detector[DomainBusinessPartyDetector]
-        Services[MailboxService / DashboardService]
+    subgraph MFilesClient["M-Files Desktop / Web"]
+        UIX[EmailCapturePro.UIX.mfappx]
+        Dashboard[Dashboard admin.html]
+        UIX --> Dashboard
     end
 
-    subgraph Infrastructure
-        EF[ApplicationDbContext]
-        IMAP[ImapEmailConnector]
-        Graph[MicrosoftGraphEmailConnector]
-        Gmail[GmailEmailConnector]
-        MFiles[MockMFilesService / MFilesRestService]
-        Crypto[AesSecretEncryptionService]
-        Storage[LocalAttachmentStorageService]
-    end
-
-    subgraph Domain
-        Entities[Entities & Enums]
-    end
-
-    API --> Services
-    API --> Pipeline
-    Worker --> Pipeline
-    Pipeline --> Classifier
-    Pipeline --> Detector
-    Pipeline --> MFiles
-    Pipeline --> IMAP
-    Services --> EF
-    Infrastructure --> Application
-    Application --> Domain
+    Dashboard -->|Vault Extension Methods| VAF
+    VAF -->|InstallCustomApplication| UIX
 ```
 
-## Modules
+## Package serveur (VAF)
 
-### 1. Connecteurs email (`IEmailConnector`)
+- **appdef.xml** : schema `appdef-server-v5.xsd`
+- **GUID** : `7c85558a-05b3-45a2-84c4-6cacfec14971`
+- Hérite de `ConfigurableVaultApplicationBase<Configuration>`
+- Installe automatiquement `EmailCapturePro.UIX.mfappx` au démarrage
+- Task queue `EmailSync` pour synchronisation planifiée
 
-Interface commune pour Microsoft Graph, Gmail et IMAP. Chaque connecteur gère authentification, pagination, pièces jointes, retry et marquage.
+## Package client (MFAppX)
 
-### 2. Modèle de données
+- **appdef.xml** : schema `appdef-client-v5.xsd`
+- **GUID** : `66760f58-1257-45b6-a597-d1ff57b1efa0`
+- **master-application-guid** → GUID du VAF
+- Module ShellUI (`main.js`) + dashboard HTML/JS/CSS
+- Compatible M-Files Desktop et Web (2024+)
 
-Entités EF Core : `Tenant`, `MailboxConfiguration`, `EmailMessage`, `EmailAttachment`, `CaptureRule`, `ClassificationResult`, `ExtractionResult`, `MFilesMapping`, `BusinessParty`, `ProcessingJob`, `ProcessingLog`, `AuditLog`.
+## Pipeline (côté serveur)
 
-### 3. Pipeline (`IEmailProcessingPipeline`)
+```
+IMAP Fetch → PDF extraction → Hash/dédoublonnage
+→ Classification → Détection fournisseur/client
+→ CreateNewObject M-Files → Logs → Marquage email traité
+```
 
-Étapes idempotentes avec corrélation `ProcessingJobId` et logs structurés par étape.
+## API externe (optionnelle)
 
-### 4. Classification (`IDocumentClassifier`)
+Le projet `EmailCapturePro.Api` reste disponible pour :
 
-Règles configurables + heuristiques. Point d'extension pour IA.
+- Déploiement Docker / cloud
+- Tests sans serveur M-Files
+- Montée en charge avec PostgreSQL
 
-### 5. Détection métier (`IBusinessPartyDetector`)
-
-Correspondance domaine email, emails connus, mots-clés, référentiel `BusinessParty`.
-
-### 6. M-Files (`IMFilesService`)
-
-Mock en MVP. REST API stub prêt pour intégration production.
-
-### 7. Sécurité
-
-- Chiffrement AES des secrets
-- Multi-tenant
-- Validation fichiers
-- RBAC et audit (structure prête)
-
-## Statuts de traitement
-
-`Pending` → `Processing` → `Completed` | `Failed` | `Duplicate` | `Ignored`
-
-## Idempotence
-
-Clé unique : `{MessageId}:{AttachmentHash}` sur `ProcessingJob.IdempotencyKey`.
-
-## Déploiement Docker
-
-3 services : `postgres`, `api`, `worker`. Volume partagé pour pièces jointes temporaires.
+En production M-Files, le **chemin principal** est VAF + MFAppX.
