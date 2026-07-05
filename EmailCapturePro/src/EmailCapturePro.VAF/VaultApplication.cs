@@ -21,6 +21,16 @@ namespace EmailCapturePro.VAF
 
 		internal Configuration CurrentConfiguration => this.Configuration;
 
+		/// <summary>
+		/// Appelé lors de l'installation de l'application serveur dans le coffre (appdef install="Install").
+		/// Installe aussi le package UIX enfant.
+		/// </summary>
+		public override void Install(Vault vault)
+		{
+			base.Install(vault);
+			InstallUixApplication(vault);
+		}
+
 		protected override void InitializeApplication(Vault vault)
 		{
 			InstallUixApplication(vault);

@@ -28,6 +28,6 @@
   </ItemGroup>
 
   <Target Name="BuildUixPackage" BeforeTargets="PreBuildEvent">
-    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\build\Build-UixMfAppx.ps1&quot;" />
+    <Exec Command="powershell -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\..\build\Build-UixMfAppx.ps1&quot; -BuildConfiguration $(Configuration)" />
   </Target>
 </Project>

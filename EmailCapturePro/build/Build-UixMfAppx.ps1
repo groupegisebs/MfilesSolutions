@@ -1,6 +1,7 @@
 param(
     [string]$UixSourcePath = (Join-Path $PSScriptRoot "..\UIX"),
-    [string]$OutputPath = (Join-Path $PSScriptRoot "..\UIX\EmailCapturePro.UIX.mfappx")
+    [string]$OutputPath = (Join-Path $PSScriptRoot "..\UIX\EmailCapturePro.UIX.mfappx"),
+    [string]$BuildConfiguration = "Debug"
 )
 
 $ErrorActionPreference = "Stop"
@@ -24,13 +25,16 @@ try {
 
     Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $tempZip -Force
     Move-Item $tempZip $OutputPath -Force
-    Write-Host "MFAppX généré: $OutputPath"
+    Write-Host "MFAppX genere: $OutputPath"
 
-    $vafOutput = Join-Path $PSScriptRoot "..\src\EmailCapturePro.VAF\bin\Debug\EmailCapturePro.UIX.mfappx"
+    $vafOutput = Join-Path $PSScriptRoot "..\src\EmailCapturePro.VAF\bin\$BuildConfiguration\EmailCapturePro.UIX.mfappx"
     $vafDir = Split-Path $vafOutput -Parent
     if (Test-Path $vafDir) {
         Copy-Item $OutputPath $vafOutput -Force
-        Write-Host "Copié vers: $vafOutput"
+        Write-Host "Copie vers: $vafOutput"
+    }
+    else {
+        Write-Host "Dossier VAF absent (build requis): $vafDir"
     }
 }
 finally {
